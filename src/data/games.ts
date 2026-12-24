@@ -220,6 +220,18 @@ export const ALL_GAMES: GameCatalogItem[] = [
     iconClass: 'binairo-icon',
     dailyHref: '/binairo-online-puzzle-game/?daily=today',
   },
+  {
+    id: 'checkers',
+    title: 'Checkers Online Game',
+    shortTitle: 'Checkers Online Game',
+    href: '/checkers-online/',
+    search: 'checkers online game free checkers game play checkers online checkers against computer two player checkers online draughts strategy board game pass and play',
+    pill: 'BOARD GAME',
+    difficulty: 'AI · Pass & Play',
+    description: 'Play this classic 8×8 American Checkers game online against Easy, Medium, or Hard AI or with a friend in Pass & Play mode.',
+    visualClass: 'checkers-visual',
+    iconClass: 'checkers-icon',
+  },
 ];
 
 /**

@@ -7,7 +7,8 @@ import {
   getNeighbors,
   isMoveLegal,
   generateSolvablePuzzle,
-  formatTime
+  formatTime,
+  getHintMove
 } from '../../src/lib/sliding-puzzle.js';
 
 test('Solved arrangements are detected as goal and solvable', () => {
@@ -133,4 +134,81 @@ test('Time formatting helper', () => {
   assert.equal(formatTime(9), '00:09');
   assert.equal(formatTime(65), '01:05');
   assert.equal(formatTime(720), '12:00');
+});
+
+test('Hint solver reports solved state accurately', () => {
+  const solved3 = [1, 2, 3, 4, 5, 6, 7, 8, 0];
+  assert.deepEqual(getHintMove(solved3, 3), {
+    solved: true,
+    tileIndex: null,
+    tileValue: null,
+    blankIndex: null,
+    direction: null
+  });
+  const solved4 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 0];
+  assert.equal(getHintMove(solved4, 4)?.solved, true);
+  const solved5 = Array.from({ length: 24 }, (_, i) => i + 1).concat(0);
+  assert.equal(getHintMove(solved5, 5)?.solved, true);
+});
+
+test('Hint solver returns exact optimal move on near-solved boards', () => {
+  // 1 move away on 3x3: tile 8 at index 7 must move right into blank at 8
+  const h3 = getHintMove([1, 2, 3, 4, 5, 6, 7, 0, 8], 3);
+  assert.equal(h3?.solved, false);
+  assert.equal(h3?.tileValue, 8);
+  assert.equal(h3?.tileIndex, 8);
+  assert.equal(h3?.blankIndex, 7);
+  assert.equal(h3?.direction, 'left');
+
+  // 1 move away on 4x4: tile 12 at index 15 must move up into blank at 11
+  const h4 = getHintMove([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 13, 14, 15, 12], 4);
+  assert.equal(h4?.solved, false);
+  assert.equal(h4?.tileValue, 12);
+  assert.equal(h4?.direction, 'up');
+
+  // 1 move away on 5x5: tile 24 at index 23 must move right into blank at 24? No, blank at 23, tile 24 at 24 -> left
+  const b5 = Array.from({ length: 24 }, (_, i) => i + 1).concat(0);
+  b5[23] = 0;
+  b5[24] = 24;
+  const h5 = getHintMove(b5, 5);
+  assert.equal(h5?.solved, false);
+  assert.equal(h5?.tileValue, 24);
+  assert.equal(h5?.direction, 'left');
+});
+
+test('Following getHintMove repeatedly solves random 3x3, 4x4, and 5x5 boards without loops', () => {
+  const limits = { 3: 40, 4: 400, 5: 1000 };
+  const trials = { 3: 10, 4: 8, 5: 5 };
+
+  for (const width of [3, 4, 5]) {
+    for (let t = 0; t < trials[width]; t++) {
+      const { board } = generateSolvablePuzzle(width);
+      const b = [...board];
+      let steps = 0;
+      const maxSteps = limits[width];
+      let solved = false;
+
+      while (steps < maxSteps) {
+        const hint = getHintMove(b, width);
+        assert.ok(hint, `Hint must not be null for width ${width} trial ${t} step ${steps}`);
+        if (hint.solved) {
+          solved = true;
+          break;
+        }
+        assert.equal(isMoveLegal(hint.tileIndex, hint.blankIndex, width), true, 'Hint move must be legal');
+        assert.equal(b[hint.tileIndex], hint.tileValue, 'Hint tileValue must match board');
+        assert.equal(b[hint.blankIndex], 0, 'Hint blankIndex must be empty cell');
+
+        b[hint.blankIndex] = b[hint.tileIndex];
+        b[hint.tileIndex] = 0;
+        steps++;
+        if (isGoal(b)) {
+          solved = true;
+          break;
+        }
+      }
+
+      assert.equal(solved, true, `Board width ${width} trial ${t} failed to solve via hints within ${maxSteps} steps`);
+    }
+  }
 });

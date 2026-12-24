@@ -4,7 +4,6 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import FaqList from '../components/FaqList.astro';
 import ExploreMore from '../components/ExploreMore.astro';
-import ZoomControl from '../components/ZoomControl.astro';
 
 const title = 'Sliding Number Puzzle Game Online – Play Free | PuzzleFeels';
 const description = 'Play the free Sliding Number Puzzle Game online. Slide numbered tiles into order across 3×3, 4×4, and 5×5 grids to solve classic 8, 15, and 24 puzzle boards.';
@@ -120,126 +119,169 @@ const faqSchema = {
       <p class="muted">Challenge your mind with our free online Sliding Number Puzzle Game. Slide the numbered tiles into the correct order, improve your problem-solving skills, and see how quickly you can solve the puzzle. Play instantly on any device without downloading anything.</p>
     </section>
 
-    <section class="wrap slide-shell card" data-sliding-puzzle aria-label="Sliding number puzzle game">
-      <!-- Difficulty selection and audio toggle -->
-      <div class="slide-header-bar">
-        <div class="slide-difficulties" role="group" aria-label="Select board difficulty">
-          <button type="button" class="slide-diff-btn is-active" data-difficulty="easy" aria-pressed="true">
-            <strong>Easy</strong>
-            <span>3 × 3 · 8 Tiles</span>
-          </button>
-          <button type="button" class="slide-diff-btn" data-difficulty="medium" aria-pressed="false">
-            <strong>Medium</strong>
-            <span>4 × 4 · 15 Tiles</span>
-          </button>
-          <button type="button" class="slide-diff-btn" data-difficulty="hard" aria-pressed="false">
-            <strong>Hard</strong>
-            <span>5 × 5 · 24 Tiles</span>
-          </button>
-        </div>
-
-        <div class="slide-header-actions">
-          <ZoomControl id="slide-zoom" label="Board Zoom" targetSelector="#slide-board" zoomVar="--slide-zoom" />
-          <button type="button" class="btn secondary slide-sound-btn" id="slide-sound-toggle" aria-label="Toggle sound effects" aria-pressed="true">
-            <svg class="sound-on-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-            </svg>
-            <svg class="sound-off-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-              <line x1="23" y1="9" x2="17" y2="15"></line>
-              <line x1="17" y1="9" x2="23" y2="15"></line>
-            </svg>
-            <span id="slide-sound-label">Sound: On</span>
-          </button>
-        </div>
+    <section class="wrap slide-shell" data-sliding-puzzle aria-label="Sliding number puzzle game">
+      <!-- 1. Centered Difficulty Selector Pill Bar -->
+      <div class="slide-diff-bar" role="group" aria-label="Select board difficulty">
+        <button type="button" class="slide-diff-btn is-active" data-difficulty="easy" aria-pressed="true">
+          <strong>Easy</strong>
+          <span>3×3</span>
+        </button>
+        <span class="slide-diff-divider" aria-hidden="true"></span>
+        <button type="button" class="slide-diff-btn" data-difficulty="medium" aria-pressed="false">
+          <strong>Medium</strong>
+          <span>4×4</span>
+        </button>
+        <span class="slide-diff-divider" aria-hidden="true"></span>
+        <button type="button" class="slide-diff-btn" data-difficulty="hard" aria-pressed="false">
+          <strong>Hard</strong>
+          <span>5×5</span>
+        </button>
       </div>
 
-      <!-- Live statistics track -->
-      <div class="slide-stats-bar">
-        <div class="slide-stat-item">
-          <small>Moves</small>
-          <strong id="slide-moves">0</strong>
-        </div>
-        <div class="slide-stat-item">
-          <small>Time</small>
+      <!-- 2. Top Stats & Sound Row (Timer · Moves · Sound icon only) -->
+      <div class="slide-top-bar">
+        <div class="slide-stat-pill" aria-label="Elapsed time">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="13" r="8"></circle>
+            <path d="M12 9v4l2.5 1.5"></path>
+            <path d="M10 2h4"></path>
+          </svg>
           <strong id="slide-timer">00:00</strong>
         </div>
-        <div class="slide-stat-item">
-          <small>Best Moves</small>
-          <strong id="slide-best-moves">—</strong>
+
+        <div class="slide-stat-pill" aria-label="Moves count">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"></path>
+            <path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"></path>
+          </svg>
+          <strong id="slide-moves">0</strong>
         </div>
-        <div class="slide-stat-item">
-          <small>Best Time</small>
-          <strong id="slide-best-time">—</strong>
+
+        <button
+          type="button"
+          class="slide-icon-btn"
+          id="slide-sound-toggle"
+          aria-label="Mute sound"
+          title="Sound On"
+          aria-pressed="true"
+        >
+          <svg class="sound-on-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg class="sound-off-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- 3. Main 3D Sculpted Board Frame -->
+      <div class="slide-board-stage">
+        <div class="slide-bezel" id="slide-bezel" data-size="3">
+          <div class="slide-bevel">
+            <div id="slide-board" class="slide-board board-3" role="grid" aria-label="Puzzle board grid">
+              <!-- Dynamically populated by client JavaScript -->
+            </div>
+          </div>
+
+          <!-- Paused screen overlay -->
+          <div id="slide-paused" class="slide-overlay" hidden>
+            <div class="slide-overlay-box">
+              <span class="eyebrow">Game Paused</span>
+              <h2>Take a Breather</h2>
+              <p class="muted">The timer is stopped and your progress is safe. Resume whenever you are ready to continue sliding.</p>
+              <button type="button" class="btn" id="slide-resume">Resume Game <span>→</span></button>
+            </div>
+          </div>
+
+          <!-- Victory completion modal -->
+          <div id="slide-victory" class="slide-overlay" hidden>
+            <div class="slide-overlay-box victory-box">
+              <span class="pill victory-pill">✦ PUZZLE SOLVED!</span>
+              <h2>Well Done!</h2>
+              <p class="muted">You arranged all tiles in ascending order.</p>
+
+              <div class="victory-stats-grid">
+                <div>
+                  <small>Difficulty</small>
+                  <strong id="victory-diff-label">Easy (3×3)</strong>
+                </div>
+                <div>
+                  <small>Time</small>
+                  <strong id="victory-time">00:00</strong>
+                </div>
+                <div>
+                  <small>Moves</small>
+                  <strong id="victory-moves">0</strong>
+                </div>
+              </div>
+
+              <div class="victory-actions">
+                <button type="button" class="btn" id="slide-play-again">Play Again <span>→</span></button>
+                <button type="button" class="btn secondary" id="slide-share">Share</button>
+              </div>
+              <p id="slide-share-status" class="slide-share-status" aria-live="polite"></p>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- Main Game Board Container -->
-      <div class="slide-board-wrapper">
-        <div id="slide-board" class="slide-board board-3" role="grid" aria-label="Puzzle board grid">
-          <!-- Dynamically populated by client JavaScript -->
-        </div>
-
-        <!-- Paused screen overlay -->
-        <div id="slide-paused" class="slide-overlay" hidden>
-          <div class="slide-overlay-box">
-            <span class="eyebrow">Game Paused</span>
-            <h2>Take a Breather</h2>
-            <p class="muted">The timer is stopped and your progress is safe. Resume whenever you are ready to continue sliding.</p>
-            <button type="button" class="btn" id="slide-resume">Resume Game <span>→</span></button>
-          </div>
-        </div>
-
-        <!-- Victory completion modal -->
-        <div id="slide-victory" class="slide-overlay" hidden>
-          <div class="slide-overlay-box victory-box">
-            <span class="pill victory-pill">✦ PUZZLE SOLVED!</span>
-            <h2>Well Done!</h2>
-            <p class="muted">You successfully arranged all tiles in ascending numerical order.</p>
-            
-            <div id="slide-pb-badge" class="slide-pb-badge" hidden>
-              <span>★ New Personal Best!</span>
-            </div>
-
-            <div class="victory-stats-grid">
-              <div>
-                <small>Difficulty</small>
-                <strong id="victory-diff-label">Easy (3×3)</strong>
-              </div>
-              <div>
-                <small>Time</small>
-                <strong id="victory-time">00:00</strong>
-              </div>
-              <div>
-                <small>Moves</small>
-                <strong id="victory-moves">0</strong>
-              </div>
-            </div>
-
-            <div class="victory-actions">
-              <button type="button" class="btn" id="slide-play-again">Play Again <span>→</span></button>
-              <button type="button" class="btn secondary" id="slide-share">Share Result</button>
-            </div>
-            <p id="slide-share-status" class="slide-share-status" aria-live="polite"></p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Controls toolbar -->
+      <!-- 4. Bottom Action Pills Toolbar -->
       <div class="slide-controls" role="group" aria-label="Game controls">
-        <button type="button" class="btn secondary" id="slide-new">New Game</button>
-        <button type="button" class="btn secondary" id="slide-restart">Restart</button>
-        <button type="button" class="btn secondary" id="slide-undo" disabled>Undo</button>
-        <button type="button" class="btn secondary" id="slide-redo" disabled>Redo</button>
-        <button type="button" class="btn secondary" id="slide-pause">Pause</button>
+        <button type="button" class="slide-action-pill" id="slide-new">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 3 21 3 21 8"></polyline>
+            <line x1="4" y1="20" x2="21" y2="3"></line>
+            <polyline points="21 16 21 21 16 21"></polyline>
+            <line x1="15" y1="15" x2="21" y2="21"></line>
+            <line x1="4" y1="4" x2="9" y2="9"></line>
+          </svg>
+          <span>New Game</span>
+        </button>
+        <button type="button" class="slide-action-pill" id="slide-restart">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span>Restart</span>
+        </button>
+        <button type="button" class="slide-action-pill" id="slide-undo" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 14 4 9l5-5"></path>
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"></path>
+          </svg>
+          <span>Undo</span>
+        </button>
+        <button type="button" class="slide-action-pill" id="slide-redo" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m15 14 5-5-5-5"></path>
+            <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"></path>
+          </svg>
+          <span>Redo</span>
+        </button>
+        <button type="button" class="slide-action-pill" id="slide-pause">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+            <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+          </svg>
+          <span>Pause</span>
+        </button>
+        <button type="button" class="slide-action-pill slide-hint-btn" id="slide-hint" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path>
+            <path d="M9 18h6"></path>
+            <path d="M10 22h4"></path>
+          </svg>
+          <span id="slide-hint-label">Show Hint</span>
+        </button>
       </div>
 
-      <div class="slide-footer-meta">
-        <p class="slide-help-text"><strong>Controls:</strong> Click or tap any tile adjacent to the empty slot, or use arrow keys (↑, ↓, ←, →) to slide tiles into the gap. The timer begins on your first move.</p>
-        <p class="slide-save-note">Progress, personal records, and settings save automatically on your device.</p>
-      </div>
+      <p id="slide-hint-status" class="slide-hint-status" aria-live="polite" hidden></p>
+
+      <p class="slide-help-caption">Click or tap any tile next to the gap, or use arrow keys on desktop.</p>
 
       <p id="slide-live" class="sr-only" aria-live="polite"></p>
     </section>
@@ -370,271 +412,648 @@ const faqSchema = {
   .slide-breadcrumbs { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); padding: 18px 0 6px; }
   .slide-breadcrumbs a:hover { color: var(--blue); }
   .slide-intro {
-    padding: 16px 0 32px;
+    padding: 8px 0 16px;
     text-align: center;
     display: flex;
     flex-direction: column;
     align-items: center;
   }
   .slide-intro .eyebrow {
-    margin-bottom: 6px;
+    margin-bottom: 4px;
     text-align: center;
   }
   .slide-intro h1 {
-    margin: 8px auto 14px;
-    font-size: clamp(2.2rem, 4.5vw, 3.4rem);
+    margin: 4px auto 8px;
+    font-size: clamp(1.9rem, 3.8vw, 2.75rem);
     letter-spacing: -.035em;
     text-align: center;
     max-width: 820px;
   }
   .slide-intro p {
-    max-width: 680px;
+    max-width: 650px;
     margin: 0 auto;
-    font-size: 16px;
-    line-height: 1.7;
+    font-size: 14.5px;
+    line-height: 1.55;
     text-align: center;
   }
 
-  /* Shell card styling */
+  /* Open centered game stage matching reference proportions */
   .slide-shell {
-    max-width: 620px;
+    width: min(100% - 24px, 760px);
     margin: 0 auto;
-    padding: 30px;
+    padding: 2px 0 8px;
     display: flex;
     flex-direction: column;
     align-items: center;
+    gap: 14px;
     position: relative;
   }
 
-  .slide-header-bar {
-    width: 100%;
-    display: flex;
-    justify-content: space-between;
+  /* 1. Difficulty selector segmented pill bar */
+  .slide-diff-bar {
+    display: inline-flex;
     align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-bottom: 22px;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 999px;
+    background: #eef1f6;
+    border: 1px solid #dce2ed;
+    box-shadow:
+      inset 0 2px 4px rgba(23, 35, 59, 0.06),
+      0 1px 0 rgba(255, 255, 255, 0.9);
   }
 
-  .slide-difficulties {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
+  .slide-diff-divider {
+    width: 1px;
+    height: 20px;
+    background: #d3dae6;
+    margin: 0 2px;
+    flex-shrink: 0;
   }
 
   .slide-diff-btn {
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--paper);
-    color: var(--ink);
-    padding: 8px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #4f5d75;
+    padding: 6px 20px;
+    min-height: 41px;
     cursor: pointer;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-    transition: all .16s ease;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    line-height: 1.1;
+    transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
   }
-  .slide-diff-btn strong { font-size: 13px; font-weight: 700; }
-  .slide-diff-btn span { font-size: 10px; color: var(--muted); }
-  .slide-diff-btn:hover { border-color: var(--blue); }
+  .slide-diff-btn strong {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  .slide-diff-btn span {
+    font-size: 10.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.78;
+  }
+  @media (hover: hover) {
+    .slide-diff-btn:not(.is-active):hover {
+      background: rgba(255, 255, 255, 0.65);
+      color: #17233b;
+    }
+  }
   .slide-diff-btn.is-active {
-    background: #edf2ff;
-    border-color: var(--blue);
-    color: var(--blue);
-    box-shadow: 0 4px 12px rgba(49, 94, 232, 0.12);
+    background: linear-gradient(180deg, #14b8a6 0%, #0d9488 100%);
+    color: #ffffff;
+    box-shadow:
+      0 3px 0 #095851,
+      0 6px 14px rgba(13, 148, 136, 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 0.42);
+    transform: translateY(-1px);
   }
-  .slide-diff-btn.is-active span { color: var(--blue); opacity: .85; }
-
-  .slide-sound-btn {
-    min-height: 40px;
-    padding: 0 14px;
-    font-size: 12px;
-    gap: 7px;
-    border-radius: 11px;
+  .slide-diff-btn.is-active span {
+    color: rgba(255, 255, 255, 0.92);
+    opacity: 1;
   }
-  .slide-sound-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
 
-  /* Statistics strip */
-  .slide-stats-bar {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 12px;
-    background: var(--wash);
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 12px 16px;
-    margin-bottom: 24px;
-    text-align: center;
-  }
-  .slide-stat-item small { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; margin-bottom: 3px; }
-  .slide-stat-item strong { font-size: 19px; font-weight: 800; color: var(--ink); letter-spacing: -.02em; }
-
-  .slide-header-actions {
+  /* 2. Top stats & icon-only sound control row */
+  .slide-top-bar {
     display: flex;
     align-items: center;
-    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    width: 100%;
   }
 
-  /* Board container */
-  .slide-board-wrapper {
+  .slide-stat-pill {
+    height: 40px;
+    min-width: 70px;
+    padding: 0 16px;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid #dce2ed;
+    color: #17233b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    box-shadow:
+      0 2px 0 rgba(23, 35, 59, 0.06),
+      0 4px 10px rgba(23, 35, 59, 0.05);
+  }
+  .slide-stat-pill svg {
+    width: 16px;
+    height: 16px;
+    color: #0d9488;
+    flex-shrink: 0;
+  }
+  .slide-stat-pill strong {
+    font-size: 15px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.015em;
+    line-height: 1;
+  }
+
+  .slide-icon-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid #dce2ed;
+    color: #0d9488;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow:
+      0 2px 0 rgba(23, 35, 59, 0.06),
+      0 4px 10px rgba(23, 35, 59, 0.05);
+    transition: transform 0.14s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    flex-shrink: 0;
+  }
+  .slide-icon-btn svg {
+    width: 18px;
+    height: 18px;
+  }
+  .slide-icon-btn[aria-pressed="false"] {
+    color: #7c879c;
+  }
+  @media (hover: hover) {
+    .slide-icon-btn:hover {
+      border-color: #14b8a6;
+      color: #0f766e;
+      transform: translateY(-1px);
+      box-shadow:
+        0 3px 0 rgba(13, 148, 136, 0.14),
+        0 6px 14px rgba(13, 148, 136, 0.14);
+    }
+  }
+  .slide-icon-btn:active {
+    transform: translateY(1px);
+    box-shadow: 0 1px 0 rgba(23, 35, 59, 0.08);
+  }
+
+  /* 3. Sculpted 3-layer 3D board frame (matches reference 394px / 348px tray proportions) */
+  .slide-board-stage {
     width: 100%;
-    position: relative;
-    margin: 0 auto 24px;
-    overflow-x: auto;
     display: flex;
     justify-content: center;
-    padding: 6px 2px;
-    -webkit-overflow-scrolling: touch;
+    align-items: center;
+  }
+
+  .slide-bezel {
+    position: relative;
+    width: min(100%, 394px);
+    aspect-ratio: 1 / 1;
+    padding: 16px;
+    border-radius: 30px;
+    background: linear-gradient(155deg, #fbfaf8 0%, #ede9e2 52%, #ddd7ce 100%);
+    border: 1px solid #d4cdc2;
+    box-shadow:
+      0 7px 0 #c5bdb1,
+      0 24px 44px -14px rgba(18, 30, 48, 0.24),
+      inset 0 2px 1px rgba(255, 255, 255, 0.92),
+      inset 0 -2px 4px rgba(120, 108, 92, 0.16);
+    transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .slide-bezel[data-size="5"] {
+    width: min(100%, 414px);
+  }
+
+  .slide-bevel {
+    width: 100%;
+    height: 100%;
+    padding: 6px;
+    border-radius: 21px;
+    background: linear-gradient(160deg, #cfc8bd 0%, #dfd9d0 100%);
+    box-shadow:
+      inset 0 2px 5px rgba(24, 30, 38, 0.22),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.72);
   }
 
   .slide-board {
-    --slide-zoom: 1;
-    width: calc(min(100%, 440px) * var(--slide-zoom, 1));
-    max-width: none;
-    flex-shrink: 0;
-    aspect-ratio: 1 / 1;
-    display: grid;
-    background: #eef2f9;
-    border: 2px solid #dce4fb;
-    border-radius: 18px;
-    padding: 10px;
+    --grid-size: 3;
+    --tile-gap-pad: 3px;
+    --tile-radius: 15px;
+    --tile-font: clamp(1.75rem, 8.2vw, 2.375rem);
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 17px;
+    overflow: hidden;
     user-select: none;
     touch-action: manipulation;
-    transition: width 0.15s ease;
+    background-color: #162328;
+    background-image:
+      radial-gradient(circle at 30% 22%, rgba(45, 212, 191, 0.11), transparent 62%),
+      linear-gradient(to right, rgba(255, 255, 255, 0.065) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.065) 1px, transparent 1px),
+      linear-gradient(165deg, #1b2c32 0%, #142025 100%);
+    background-size:
+      100% 100%,
+      calc(100% / var(--grid-size)) calc(100% / var(--grid-size)),
+      calc(100% / var(--grid-size)) calc(100% / var(--grid-size)),
+      100% 100%;
+    box-shadow:
+      inset 0 6px 14px rgba(3, 10, 14, 0.68),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.05);
   }
-  .slide-board.board-3 { grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  .slide-board.board-4 { grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 9px; }
-  .slide-board.board-5 { grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 8px; }
+  .slide-board::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 20;
+    box-shadow:
+      inset 0 5px 12px rgba(2, 9, 12, 0.45),
+      inset 0 -2px 6px rgba(255, 255, 255, 0.04);
+  }
 
-  .slide-tile {
-    aspect-ratio: 1 / 1;
-    border: 1px solid #d4def3;
-    border-radius: 14px;
-    background: #ffffff;
-    color: var(--ink);
+  .slide-board.board-3 {
+    --grid-size: 3;
+    --tile-gap-pad: 3px;
+    --tile-radius: 15px;
+    --tile-font: clamp(1.75rem, 8.6vw, 2.375rem);
+  }
+  .slide-board.board-4 {
+    --grid-size: 4;
+    --tile-gap-pad: 3px;
+    --tile-radius: 13px;
+    --tile-font: clamp(1.25rem, 6vw, 1.6875rem);
+  }
+  .slide-board.board-5 {
+    --grid-size: 5;
+    --tile-gap-pad: 3px;
+    --tile-radius: 10px;
+    --tile-font: clamp(0.95rem, 4.4vw, 1.25rem);
+  }
+
+  /* Dynamically created tile wrappers & 3D ceramic tiles */
+  .slide-board :global(.slide-tile-wrap) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc(100% / var(--grid-size));
+    height: calc(100% / var(--grid-size));
+    padding: var(--tile-gap-pad);
+    box-sizing: border-box;
+    transform: translate3d(0, 0, 0);
+    transition: transform 165ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+    z-index: 2;
+  }
+  .slide-board :global(.slide-tile-wrap.is-empty-wrap) {
+    z-index: 1;
+    pointer-events: none;
+  }
+  .slide-board :global(.slide-tile-wrap.has-hint) {
+    z-index: 6;
+  }
+  .slide-board :global(.slide-tile-wrap.is-fresh) {
+    animation: slideTilePop 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  @keyframes slideTilePop {
+    from {
+      opacity: 0.35;
+      filter: brightness(0.92);
+    }
+    to {
+      opacity: 1;
+      filter: brightness(1);
+    }
+  }
+
+  .slide-board :global(.slide-tile) {
+    position: relative;
+    width: 100%;
+    height: calc(100% - 4px);
+    border: 1px solid rgba(94, 234, 212, 0.34);
+    border-radius: var(--tile-radius);
+    background: linear-gradient(168deg, #2dd4bf 0%, #14b8a6 20%, #0d9488 70%, #0f766e 100%);
+    color: #ffffff;
     display: flex;
     align-items: center;
     justify-content: center;
+    font-family: inherit;
+    font-size: var(--tile-font);
     font-weight: 800;
-    box-shadow: 0 4px 10px rgba(23, 35, 59, 0.08);
-    transition: transform 0.15s ease, background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    text-shadow: 0 1.5px 2px rgba(4, 42, 39, 0.42);
+    box-shadow:
+      0 4px 0 #095851,
+      0 7px 12px rgba(3, 18, 18, 0.42),
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.54),
+      inset 0 -2px 3px rgba(4, 52, 48, 0.36);
+    transform: translateY(0);
     cursor: default;
     padding: 0;
+    overflow: hidden;
+    transition: transform 130ms ease, box-shadow 130ms ease, filter 150ms ease, border-color 150ms ease;
+    -webkit-tap-highlight-color: transparent;
   }
-  .slide-board.board-3 .slide-tile { font-size: clamp(1.6rem, 5.5vw, 2.3rem); }
-  .slide-board.board-4 .slide-tile { font-size: clamp(1.2rem, 4vw, 1.7rem); border-radius: 12px; }
-  .slide-board.board-5 .slide-tile { font-size: clamp(0.95rem, 3.2vw, 1.3rem); border-radius: 10px; }
+  .slide-board :global(.slide-tile::before) {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.04) 44%, transparent 45%);
+    pointer-events: none;
+  }
 
-  .slide-tile.is-movable {
+  .slide-board :global(.slide-tile.is-movable) {
     cursor: pointer;
-    border-color: #bad0fb;
+    border-color: rgba(153, 246, 228, 0.52);
   }
-  .slide-tile.is-movable:hover {
-    background: #f4f7ff;
-    border-color: var(--blue);
-    transform: translateY(-2px);
-    box-shadow: 0 8px 18px rgba(49, 94, 232, 0.18);
+  @media (hover: hover) {
+    .slide-board :global(.slide-tile.is-movable:hover) {
+      filter: brightness(1.07);
+      transform: translateY(-1.5px);
+      box-shadow:
+        0 5.5px 0 #095851,
+        0 9px 16px rgba(3, 20, 20, 0.48),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.65),
+        inset 0 -2px 3px rgba(4, 52, 48, 0.32);
+    }
   }
-  .slide-tile.is-movable:active {
-    transform: scale(0.96);
+  .slide-board :global(.slide-tile.is-movable:active) {
+    transform: translateY(2.5px);
+    box-shadow:
+      0 1.5px 0 #095851,
+      0 3px 6px rgba(3, 18, 18, 0.42),
+      inset 0 1px 1px rgba(255, 255, 255, 0.42);
+  }
+  .slide-board :global(.slide-tile:focus-visible) {
+    outline: 3px solid #fde68a;
+    outline-offset: -3px;
   }
 
-  .slide-tile-empty {
-    background: rgba(220, 228, 245, 0.45);
-    border: 2px dashed #cad5fa;
-    border-radius: 14px;
-    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.06);
-    cursor: default;
+  /* Hinted tile highlight & directional arrow badge straddling the edge toward the gap */
+  .slide-board :global(.slide-tile.is-hinted) {
+    overflow: visible;
+    border-color: #fbbf24;
+    outline: 3px solid #fbbf24;
+    outline-offset: -3px;
+    box-shadow:
+      0 4px 0 #095851,
+      0 0 0 3px rgba(251, 191, 36, 0.45),
+      0 0 22px rgba(251, 191, 36, 0.62),
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.68);
+    animation: slideHintPulse 1.35s ease-in-out infinite;
   }
-  .slide-board.board-4 .slide-tile-empty { border-radius: 12px; }
-  .slide-board.board-5 .slide-tile-empty { border-radius: 10px; }
+  .slide-board :global(.slide-tile.is-hinted::after) {
+    content: attr(data-hint-arrow);
+    position: absolute;
+    z-index: 7;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: #fbbf24;
+    color: #1f2937;
+    border: 2px solid #ffffff;
+    font-size: 13px;
+    font-weight: 900;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-shadow: none;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.38);
+    pointer-events: none;
+  }
+  .slide-board.board-4 :global(.slide-tile.is-hinted::after) {
+    width: 21px;
+    height: 21px;
+    font-size: 11.5px;
+  }
+  .slide-board.board-5 :global(.slide-tile.is-hinted::after) {
+    width: 19px;
+    height: 19px;
+    font-size: 10.5px;
+  }
+  .slide-board :global(.slide-tile.is-hinted[data-hint-dir="up"]::after) {
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .slide-board :global(.slide-tile.is-hinted[data-hint-dir="down"]::after) {
+    bottom: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .slide-board :global(.slide-tile.is-hinted[data-hint-dir="left"]::after) {
+    left: -12px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .slide-board :global(.slide-tile.is-hinted[data-hint-dir="right"]::after) {
+    right: -12px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .slide-board.board-5 :global(.slide-tile.is-hinted[data-hint-dir="up"]::after) { top: -10px; }
+  .slide-board.board-5 :global(.slide-tile.is-hinted[data-hint-dir="down"]::after) { bottom: -12px; }
+  .slide-board.board-5 :global(.slide-tile.is-hinted[data-hint-dir="left"]::after) { left: -10px; }
+  .slide-board.board-5 :global(.slide-tile.is-hinted[data-hint-dir="right"]::after) { right: -10px; }
 
-  /* Overlays (Paused, Victory) */
+  @keyframes slideHintPulse {
+    0%, 100% {
+      filter: brightness(1.04);
+      box-shadow:
+        0 4px 0 #095851,
+        0 0 0 3px rgba(251, 191, 36, 0.48),
+        0 0 18px rgba(251, 191, 36, 0.52),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.68);
+    }
+    50% {
+      filter: brightness(1.13);
+      box-shadow:
+        0 4px 0 #095851,
+        0 0 0 4px rgba(251, 191, 36, 0.72),
+        0 0 26px rgba(251, 191, 36, 0.8),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.78);
+    }
+  }
+
+  .slide-board :global(.slide-tile-empty) {
+    width: 100%;
+    height: 100%;
+    border-radius: var(--tile-radius);
+    background: rgba(6, 14, 18, 0.42);
+    border: 1.5px dashed rgba(153, 246, 228, 0.22);
+    box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+  }
+
+  .slide-board.is-solved :global(.slide-tile) {
+    background: linear-gradient(168deg, #34d399 0%, #10b981 26%, #059669 76%, #047857 100%);
+    box-shadow:
+      0 5px 0 #065f46,
+      0 8px 16px rgba(16, 185, 129, 0.38),
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.58);
+  }
+
+  /* Overlays (Paused, Victory) sized cleanly over the board frame */
   .slide-overlay {
     position: absolute;
     inset: 0;
     background: rgba(247, 248, 252, 0.94);
     backdrop-filter: blur(8px);
-    border-radius: 18px;
+    border-radius: 30px;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 24px;
-    z-index: 10;
+    padding: 20px;
+    z-index: 30;
   }
   .slide-overlay[hidden] { display: none !important; }
   .slide-overlay-box {
     text-align: center;
-    max-width: 340px;
+    max-width: 320px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
   }
-  .slide-overlay-box h2 { font-size: 26px; margin: 4px 0 2px; }
-  .slide-overlay-box p { font-size: 14px; line-height: 1.6; margin: 0; }
+  .slide-overlay-box h2 { font-size: 24px; margin: 2px 0 0; }
+  .slide-overlay-box p { font-size: 13.5px; line-height: 1.55; margin: 0; }
 
-  .victory-box { max-width: 380px; }
-  .victory-pill { background: #e3f9ee; color: #15835b; }
-  .slide-pb-badge {
-    background: #fff8e6;
-    border: 1px solid #ffd875;
-    color: #9c6c03;
-    font-size: 12px;
-    font-weight: 700;
-    padding: 6px 12px;
-    border-radius: 99px;
-  }
-  .slide-pb-badge[hidden] { display: none; }
+  .victory-box { max-width: 330px; }
+  .victory-pill { background: #dcfce7; color: #047857; }
 
   .victory-stats-grid {
     width: 100%;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
+    gap: 8px;
     background: var(--paper);
     border: 1px solid var(--line);
     border-radius: 14px;
-    padding: 12px 10px;
-    margin: 8px 0;
+    padding: 10px 8px;
+    margin: 4px 0;
   }
-  .victory-stats-grid small { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; font-weight: 600; margin-bottom: 2px; }
-  .victory-stats-grid strong { font-size: 17px; font-weight: 800; color: var(--ink); }
+  .victory-stats-grid small { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 2px; }
+  .victory-stats-grid strong { font-size: 15px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
 
   .victory-actions {
     display: flex;
-    gap: 10px;
+    gap: 8px;
     width: 100%;
   }
-  .victory-actions .btn { flex: 1; }
-  .slide-share-status { font-size: 12px; color: var(--green); font-weight: 600; min-height: 18px; margin: 4px 0 0; }
+  .victory-actions .btn { flex: 1; min-height: 44px; padding: 0 14px; font-size: 14px; }
+  .slide-share-status { font-size: 12px; color: #059669; font-weight: 600; min-height: 16px; margin: 0; }
 
-  /* Controls toolbar */
+  /* 4. Bottom pill action buttons (comfortable vertical gap below 3D board rim) */
   .slide-controls {
     display: flex;
     gap: 10px;
     flex-wrap: wrap;
     justify-content: center;
     width: 100%;
-    margin-bottom: 18px;
+    margin-top: 22px;
   }
-  .slide-controls .btn {
-    min-height: 42px;
-    padding: 0 16px;
+  .slide-hint-btn svg {
+    color: #d97706;
+  }
+  .slide-action-pill.slide-hint-btn.is-active {
+    background: #fffbeb;
+    border-color: #f59e0b;
+    color: #b45309;
+    box-shadow:
+      0 2px 0 rgba(217, 119, 6, 0.2),
+      0 6px 14px rgba(245, 158, 11, 0.22);
+  }
+  .slide-action-pill.slide-hint-btn.is-active svg {
+    color: #d97706;
+  }
+  @media (hover: hover) {
+    .slide-action-pill.slide-hint-btn:not(:disabled):hover,
+    .slide-action-pill.slide-hint-btn.is-active:not(:disabled):hover {
+      border-color: #f59e0b;
+      color: #b45309;
+      box-shadow:
+        0 3px 0 rgba(217, 119, 6, 0.18),
+        0 6px 14px rgba(217, 119, 6, 0.16);
+    }
+  }
+  .slide-hint-status {
     font-size: 13px;
-    border-radius: 11px;
-  }
-
-  .slide-footer-meta {
-    width: 100%;
-    border-top: 1px solid var(--line);
-    padding-top: 16px;
+    font-weight: 600;
+    color: #b45309;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 999px;
+    padding: 5px 14px;
+    margin: 0;
     text-align: center;
   }
-  .slide-help-text { font-size: 12px; line-height: 1.6; color: var(--muted); margin: 0 0 6px; }
-  .slide-save-note { font-size: 11px; color: var(--muted); opacity: .85; margin: 0; }
+  .slide-hint-status[hidden] {
+    display: none;
+  }
+  .slide-action-pill {
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid #dce2ed;
+    color: #1f2b44;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    cursor: pointer;
+    box-shadow:
+      0 2px 0 rgba(23, 35, 59, 0.06),
+      0 4px 10px rgba(23, 35, 59, 0.05);
+    transition: transform 0.14s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+    white-space: nowrap;
+  }
+  .slide-action-pill svg {
+    width: 15px;
+    height: 15px;
+    color: #0d9488;
+    flex-shrink: 0;
+  }
+  @media (hover: hover) {
+    .slide-action-pill:not(:disabled):hover {
+      border-color: #14b8a6;
+      color: #0f766e;
+      transform: translateY(-1px);
+      box-shadow:
+        0 3px 0 rgba(13, 148, 136, 0.14),
+        0 6px 14px rgba(13, 148, 136, 0.12);
+    }
+  }
+  .slide-action-pill:not(:disabled):active {
+    transform: translateY(1px);
+    box-shadow: 0 1px 0 rgba(23, 35, 59, 0.08);
+  }
+  .slide-action-pill:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+  .slide-action-pill:disabled svg {
+    color: #8290a8;
+  }
+
+  .slide-help-caption {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--muted);
+    text-align: center;
+    margin: 0;
+  }
 
   /* Diagram boxes */
   .solved-diagrams {
@@ -735,23 +1154,136 @@ const faqSchema = {
   .difficulty-label { font-size: 10px; color: var(--muted); }
 
   /* Dark mode overrides */
-  :global(html[data-theme="dark"]) .slide-diff-btn { background: var(--dark-card, #151f3d); border-color: var(--dark-border, #293858); color: var(--dark-text, #f1f5ff); }
-  :global(html[data-theme="dark"]) .slide-diff-btn:hover { border-color: var(--dark-accent, #8ea8ff); }
-  :global(html[data-theme="dark"]) .slide-diff-btn.is-active { background: #263960; border-color: #8ea8ff; color: #d5dfff; }
-  :global(html[data-theme="dark"]) .slide-diff-btn.is-active span { color: #a9bcff; }
-  :global(html[data-theme="dark"]) .slide-stats-bar { background: var(--dark-surface, #111b36); border-color: var(--dark-border, #293858); }
-  :global(html[data-theme="dark"]) .slide-stat-item strong { color: var(--dark-text, #f1f5ff); }
-  :global(html[data-theme="dark"]) .slide-board { background: #0c142c; border-color: #293858; }
-  :global(html[data-theme="dark"]) .slide-tile { background: #182444; border-color: #2d3e68; color: #f1f5ff; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28); }
-  :global(html[data-theme="dark"]) .slide-tile.is-movable { border-color: #435b91; }
-  :global(html[data-theme="dark"]) .slide-tile.is-movable:hover { background: #243560; border-color: #8ea8ff; box-shadow: 0 8px 18px rgba(3, 8, 23, 0.55); }
-  :global(html[data-theme="dark"]) .slide-tile-empty { background: rgba(14, 23, 50, 0.7); border-color: #293858; box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4); }
-  :global(html[data-theme="dark"]) .slide-overlay { background: rgba(11, 19, 43, 0.95); }
-  :global(html[data-theme="dark"]) .slide-footer-meta { border-color: var(--dark-border, #293858); }
+  :global(html[data-theme="dark"]) .slide-diff-bar {
+    background: #111b36;
+    border-color: #293858;
+    box-shadow: inset 0 2px 5px rgba(2, 6, 18, 0.55);
+  }
+  :global(html[data-theme="dark"]) .slide-diff-divider {
+    background: #293858;
+  }
+  :global(html[data-theme="dark"]) .slide-diff-btn {
+    color: #b8c4dd;
+  }
+  @media (hover: hover) {
+    :global(html[data-theme="dark"]) .slide-diff-btn:not(.is-active):hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: #f1f5ff;
+    }
+  }
+  :global(html[data-theme="dark"]) .slide-diff-btn.is-active {
+    background: linear-gradient(180deg, #14b8a6 0%, #0f766e 100%);
+    color: #ffffff;
+    box-shadow:
+      0 3px 0 #064e48,
+      0 6px 16px rgba(20, 184, 166, 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+  :global(html[data-theme="dark"]) .slide-stat-pill,
+  :global(html[data-theme="dark"]) .slide-icon-btn,
+  :global(html[data-theme="dark"]) .slide-action-pill {
+    background: #151f3d;
+    border-color: #293858;
+    color: #f1f5ff;
+    box-shadow:
+      0 2px 0 rgba(2, 6, 18, 0.5),
+      0 6px 14px rgba(2, 6, 18, 0.32);
+  }
+  :global(html[data-theme="dark"]) .slide-stat-pill svg,
+  :global(html[data-theme="dark"]) .slide-icon-btn,
+  :global(html[data-theme="dark"]) .slide-action-pill svg {
+    color: #2dd4bf;
+  }
+  :global(html[data-theme="dark"]) .slide-icon-btn[aria-pressed="false"] {
+    color: #7c8ca8;
+  }
+  @media (hover: hover) {
+    :global(html[data-theme="dark"]) .slide-icon-btn:hover,
+    :global(html[data-theme="dark"]) .slide-action-pill:not(:disabled):hover {
+      border-color: #2dd4bf;
+      color: #5eead4;
+      background: #1b294b;
+    }
+  }
+  :global(html[data-theme="dark"]) .slide-hint-btn svg {
+    color: #fbbf24;
+  }
+  :global(html[data-theme="dark"]) .slide-action-pill.slide-hint-btn.is-active,
+  :global(html[data-theme="dark"]) .slide-action-pill.slide-hint-btn.is-active:not(:disabled):hover {
+    background: #3b2f13;
+    border-color: #f59e0b;
+    color: #fde68a;
+    box-shadow:
+      0 2px 0 rgba(2, 6, 18, 0.5),
+      0 6px 16px rgba(245, 158, 11, 0.22);
+  }
+  @media (hover: hover) {
+    :global(html[data-theme="dark"]) .slide-action-pill.slide-hint-btn:not(:disabled):hover {
+      background: #2b2620;
+      border-color: #f59e0b;
+      color: #fde68a;
+    }
+  }
+  :global(html[data-theme="dark"]) .slide-hint-status {
+    background: #3b2f13;
+    border-color: #926815;
+    color: #fde68a;
+  }
+  :global(html[data-theme="dark"]) .slide-board :global(.slide-tile.is-hinted) {
+    box-shadow:
+      0 4px 0 #063d39,
+      0 0 0 3px rgba(251, 191, 36, 0.52),
+      0 0 24px rgba(251, 191, 36, 0.65),
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.58);
+  }
+  :global(html[data-theme="dark"]) .slide-action-pill:disabled {
+    opacity: 0.4;
+    box-shadow: none;
+  }
+  :global(html[data-theme="dark"]) .slide-action-pill:disabled svg {
+    color: #6d7d9c;
+  }
+  :global(html[data-theme="dark"]) .slide-bezel {
+    background: linear-gradient(155deg, #273761 0%, #1a2748 52%, #131d38 100%);
+    border-color: #31446e;
+    box-shadow:
+      0 7px 0 #0a1122,
+      0 26px 52px -12px rgba(2, 6, 18, 0.72),
+      inset 0 1.5px 1px rgba(186, 206, 255, 0.2),
+      inset 0 -2px 4px rgba(2, 6, 18, 0.4);
+  }
+  :global(html[data-theme="dark"]) .slide-bevel {
+    background: linear-gradient(160deg, #0e1730 0%, #152140 100%);
+    box-shadow:
+      inset 0 2px 6px rgba(2, 6, 18, 0.7),
+      inset 0 -1px 0 rgba(142, 168, 255, 0.14);
+  }
+  :global(html[data-theme="dark"]) .slide-board {
+    background-color: #0c142c;
+    background-image:
+      radial-gradient(circle at 30% 22%, rgba(45, 212, 191, 0.13), transparent 60%),
+      linear-gradient(to right, rgba(142, 168, 255, 0.085) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(142, 168, 255, 0.085) 1px, transparent 1px),
+      linear-gradient(165deg, #0d1730 0%, #091124 100%);
+  }
+  :global(html[data-theme="dark"]) .slide-board :global(.slide-tile) {
+    border-color: rgba(94, 234, 212, 0.36);
+    background: linear-gradient(168deg, #2dd4bf 0%, #0d9488 26%, #0f766e 76%, #115e59 100%);
+    box-shadow:
+      0 4px 0 #063d39,
+      0 7px 14px rgba(2, 6, 18, 0.58),
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.42),
+      inset 0 -2px 3px rgba(3, 38, 35, 0.45);
+  }
+  :global(html[data-theme="dark"]) .slide-board :global(.slide-tile-empty) {
+    background: rgba(5, 10, 24, 0.55);
+    border-color: rgba(94, 234, 212, 0.22);
+    box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.65);
+  }
+  :global(html[data-theme="dark"]) .slide-overlay { background: rgba(11, 19, 43, 0.94); }
   :global(html[data-theme="dark"]) .victory-stats-grid { background: var(--dark-card, #151f3d); border-color: var(--dark-border, #293858); }
   :global(html[data-theme="dark"]) .victory-stats-grid strong { color: var(--dark-text, #f1f5ff); }
   :global(html[data-theme="dark"]) .victory-pill { background: #133c30; color: #7be0ba; }
-  :global(html[data-theme="dark"]) .slide-pb-badge { background: #3b3017; border-color: #795d18; color: #ffd27d; }
   :global(html[data-theme="dark"]) .solved-card { background: var(--dark-card, #151f3d); border-color: var(--dark-border, #293858); }
   :global(html[data-theme="dark"]) .board-diagram { color: var(--dark-text, #f1f5ff); }
   :global(html[data-theme="dark"]) .sequence-icon span:nth-child(2),
@@ -766,23 +1298,57 @@ const faqSchema = {
   :global(html[data-theme="dark"]) .ladder-icon span:nth-child(3) { background: #173c43; color: #7be0ba; }
   :global(html[data-theme="dark"]) .ladder-icon span:nth-child(4) { background: #423214; color: #fcd373; }
 
-  @media (max-width: 900px) {
+  @media (prefers-reduced-motion: reduce) {
+    .slide-board :global(.slide-tile-wrap),
+    .slide-board :global(.slide-tile),
+    .slide-diff-btn,
+    .slide-action-pill,
+    .slide-icon-btn {
+      transition: none !important;
+      animation: none !important;
+    }
   }
 
   @media (max-width: 640px) {
-    .slide-shell { padding: 20px 16px; }
-    .slide-header-bar { justify-content: center; }
-    .slide-difficulties { width: 100%; justify-content: space-between; }
-    .slide-diff-btn { flex: 1; padding: 8px 6px; text-align: center; align-items: center; }
-    .slide-diff-btn strong { font-size: 12px; }
-    .slide-diff-btn span { font-size: 9px; }
-    .slide-header-actions { width: 100%; justify-content: center; }
-    .slide-sound-btn { flex: 1; justify-content: center; }
-    .slide-stats-bar { padding: 10px 8px; gap: 6px; }
-    .slide-stat-item strong { font-size: 16px; }
-    .slide-board.board-3 { gap: 7px; padding: 8px; }
-    .slide-board.board-4 { gap: 6px; padding: 7px; }
-    .slide-board.board-5 { gap: 4px; padding: 6px; }
+    .slide-shell {
+      width: calc(100% - 20px);
+      gap: 14px;
+    }
+    .slide-diff-btn {
+      padding: 6px 16px;
+    }
+    .slide-bezel {
+      padding: 14px;
+      border-radius: 26px;
+    }
+    .slide-bevel {
+      padding: 5px;
+      border-radius: 19px;
+    }
+    .slide-board {
+      border-radius: 15px;
+    }
+    .slide-board.board-4 {
+      --tile-gap-pad: 2.5px;
+      --tile-radius: 11px;
+    }
+    .slide-board.board-5 {
+      --tile-gap-pad: 2px;
+      --tile-radius: 8px;
+    }
+    .slide-controls {
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .slide-action-pill {
+      height: 40px;
+      padding: 0 13px;
+      font-size: 12.5px;
+    }
+    .slide-overlay {
+      border-radius: 26px;
+      padding: 16px;
+    }
     .solved-diagrams { grid-template-columns: 1fr; gap: 14px; }
     .wrap.game-article-content.slide-article {
       width: calc(100% - 32px);
@@ -804,11 +1370,49 @@ const faqSchema = {
     }
   }
 
-  @media (max-width: 560px) {
-  }
-
   @media (max-width: 360px) {
-    .slide-controls .btn { flex: 1; min-width: 70px; padding: 0 8px; font-size: 11px; }
+    .slide-shell {
+      width: calc(100% - 16px);
+    }
+    .slide-diff-btn {
+      padding: 6px 12px;
+    }
+    .slide-diff-btn strong {
+      font-size: 12px;
+    }
+    .slide-diff-btn span {
+      font-size: 10px;
+    }
+    .slide-top-bar {
+      gap: 8px;
+    }
+    .slide-stat-pill {
+      padding: 0 12px;
+      min-width: 62px;
+    }
+    .slide-stat-pill strong {
+      font-size: 14px;
+    }
+    .slide-bezel {
+      padding: 11px;
+      border-radius: 24px;
+    }
+    .slide-bevel {
+      padding: 4px;
+      border-radius: 17px;
+    }
+    .slide-board {
+      border-radius: 14px;
+    }
+    .slide-action-pill {
+      padding: 0 11px;
+      font-size: 12px;
+      gap: 5px;
+    }
+    .slide-action-pill svg {
+      width: 14px;
+      height: 14px;
+    }
   }
 </style>
 
@@ -819,7 +1423,8 @@ const faqSchema = {
     isMoveLegal,
     getNeighbors,
     generateSolvablePuzzle,
-    formatTime
+    formatTime,
+    getHintMove
   } from '../lib/sliding-puzzle.js';
 
   // State definitions
@@ -840,12 +1445,12 @@ const faqSchema = {
 
   let undoStack = [];
   let redoStack = [];
+  let tileElements = new Map();
+  let emptyWrapEl = null;
+  let renderedWidth = 0;
+  let activeHint = null;
 
-  let bests = {
-    easy: { time: null, moves: null },
-    medium: { time: null, moves: null },
-    hard: { time: null, moves: null }
-  };
+  const HINT_ARROWS = { up: '↑', down: '↓', left: '←', right: '→' };
 
   // Audio Context (Synthesizer)
   let audioCtx = null;
@@ -902,13 +1507,11 @@ const faqSchema = {
   }
 
   // DOM Elements
+  const bezelEl = document.getElementById('slide-bezel');
   const boardEl = document.getElementById('slide-board');
   const movesEl = document.getElementById('slide-moves');
   const timerEl = document.getElementById('slide-timer');
-  const bestMovesEl = document.getElementById('slide-best-moves');
-  const bestTimeEl = document.getElementById('slide-best-time');
   const soundToggleBtn = document.getElementById('slide-sound-toggle');
-  const soundLabel = document.getElementById('slide-sound-label');
   const soundOnIcon = document.querySelector('.sound-on-icon');
   const soundOffIcon = document.querySelector('.sound-off-icon');
 
@@ -919,7 +1522,6 @@ const faqSchema = {
   const victoryDiffLabel = document.getElementById('victory-diff-label');
   const victoryTime = document.getElementById('victory-time');
   const victoryMoves = document.getElementById('victory-moves');
-  const victoryPbBadge = document.getElementById('slide-pb-badge');
   const playAgainBtn = document.getElementById('slide-play-again');
   const shareBtn = document.getElementById('slide-share');
   const shareStatus = document.getElementById('slide-share-status');
@@ -929,6 +1531,9 @@ const faqSchema = {
   const undoBtn = document.getElementById('slide-undo');
   const redoBtn = document.getElementById('slide-redo');
   const pauseBtn = document.getElementById('slide-pause');
+  const hintBtn = document.getElementById('slide-hint');
+  const hintLabel = document.getElementById('slide-hint-label');
+  const hintStatus = document.getElementById('slide-hint-status');
   const liveEl = document.getElementById('slide-live');
 
   const diffButtons = Array.from(document.querySelectorAll('.slide-diff-btn'));
@@ -970,7 +1575,6 @@ const faqSchema = {
         elapsedSeconds,
         undoStack,
         redoStack,
-        bests,
         soundEnabled
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -996,7 +1600,6 @@ const faqSchema = {
       elapsedSeconds = typeof parsed.elapsedSeconds === 'number' ? parsed.elapsedSeconds : 0;
       undoStack = Array.isArray(parsed.undoStack) ? parsed.undoStack : [];
       redoStack = Array.isArray(parsed.redoStack) ? parsed.redoStack : [];
-      if (parsed.bests) bests = { ...bests, ...parsed.bests };
       if (typeof parsed.soundEnabled === 'boolean') soundEnabled = parsed.soundEnabled;
 
       return true;
@@ -1005,55 +1608,186 @@ const faqSchema = {
     }
   }
 
-  // Update Board and UI
-  function renderBoard() {
+  function updateSoundUI() {
+    if (soundToggleBtn) {
+      soundToggleBtn.setAttribute('aria-pressed', String(soundEnabled));
+      soundToggleBtn.setAttribute('aria-label', soundEnabled ? 'Mute sound' : 'Unmute sound');
+      soundToggleBtn.setAttribute('title', soundEnabled ? 'Sound On' : 'Sound Off');
+    }
+    if (soundOnIcon) soundOnIcon.toggleAttribute('hidden', !soundEnabled);
+    if (soundOffIcon) soundOffIcon.toggleAttribute('hidden', soundEnabled);
+  }
+
+  function buildBoardNodes() {
     if (!boardEl) return;
     boardEl.innerHTML = '';
+    tileElements.clear();
+    renderedWidth = currentWidth;
+
+    if (bezelEl) bezelEl.setAttribute('data-size', String(currentWidth));
     boardEl.className = `slide-board board-${currentWidth}`;
+
+    // Recessed empty space marker (sits beneath moving tiles)
+    emptyWrapEl = document.createElement('div');
+    emptyWrapEl.className = 'slide-tile-wrap is-empty-wrap';
+    emptyWrapEl.setAttribute('aria-hidden', 'true');
+    const emptySlot = document.createElement('div');
+    emptySlot.className = 'slide-tile-empty';
+    emptySlot.setAttribute('aria-label', 'Empty space');
+    emptyWrapEl.appendChild(emptySlot);
+    boardEl.appendChild(emptyWrapEl);
+
+    // Create persistent DOM tile nodes (animated via translate3d on moves)
+    const totalTiles = currentWidth * currentWidth - 1;
+    for (let val = 1; val <= totalTiles; val++) {
+      const wrap = document.createElement('div');
+      wrap.className = 'slide-tile-wrap is-fresh';
+      wrap.style.animationDelay = `${Math.min(val * 14, 180)}ms`;
+
+      const tileBtn = document.createElement('button');
+      tileBtn.type = 'button';
+      tileBtn.className = 'slide-tile';
+      tileBtn.textContent = String(val);
+      tileBtn.setAttribute('data-tile', String(val));
+
+      tileBtn.addEventListener('click', () => {
+        const currentIndex = board.indexOf(val);
+        if (currentIndex !== -1) {
+          handleTileClick(currentIndex);
+        }
+      });
+
+      wrap.appendChild(tileBtn);
+      boardEl.appendChild(wrap);
+      tileElements.set(val, { wrap, btn: tileBtn });
+    }
+  }
+
+  function clearHint(clearStatus = true) {
+    activeHint = null;
+    if (hintBtn) {
+      hintBtn.classList.remove('is-active');
+      hintBtn.setAttribute('aria-pressed', 'false');
+    }
+    if (hintLabel) hintLabel.textContent = 'Show Hint';
+    if (clearStatus && hintStatus) {
+      hintStatus.textContent = '';
+      hintStatus.hidden = true;
+    }
+  }
+
+  function showHintStatus(msg) {
+    if (hintStatus) {
+      hintStatus.textContent = msg;
+      hintStatus.hidden = !msg;
+    }
+  }
+
+  function toggleHint() {
+    if (isPaused) return;
+    if (isWon || isGoal(board)) {
+      clearHint(false);
+      const msg = 'Puzzle is already solved!';
+      showHintStatus(msg);
+      announceLive(msg);
+      return;
+    }
+
+    if (activeHint) {
+      clearHint();
+      renderBoard(false);
+      announceLive('Hint hidden.');
+      return;
+    }
+
+    const hint = getHintMove(board, currentWidth);
+    if (!hint) {
+      clearHint(false);
+      const msg = 'Unable to calculate a hint for this board.';
+      showHintStatus(msg);
+      announceLive(msg);
+      return;
+    }
+
+    if (hint.solved) {
+      clearHint(false);
+      const msg = 'Puzzle is already solved!';
+      showHintStatus(msg);
+      announceLive(msg);
+      return;
+    }
+
+    activeHint = hint;
+    if (hintBtn) {
+      hintBtn.classList.add('is-active');
+      hintBtn.setAttribute('aria-pressed', 'true');
+    }
+    if (hintLabel) hintLabel.textContent = 'Hide Hint';
+    showHintStatus('');
+    renderBoard(false);
+    announceLive(`Hint: Move tile ${hint.tileValue} ${hint.direction} into the empty space.`);
+  }
+
+  // Update Board positions (smooth 60fps translate3d slide) and UI controls
+  function renderBoard(forceRebuild = false) {
+    if (!boardEl) return;
+    if (forceRebuild || renderedWidth !== currentWidth || tileElements.size !== currentWidth * currentWidth - 1) {
+      buildBoardNodes();
+    }
+
+    if (bezelEl) bezelEl.setAttribute('data-size', String(currentWidth));
+    boardEl.classList.toggle('is-solved', isWon);
 
     const blankIndex = board.indexOf(0);
     const neighbors = getNeighbors(blankIndex, currentWidth);
     const neighborSet = new Set(neighbors);
 
-    board.forEach((val, idx) => {
-      if (val === 0) {
-        const emptyCell = document.createElement('div');
-        emptyCell.className = 'slide-tile slide-tile-empty';
-        emptyCell.setAttribute('aria-label', 'Empty space');
-        emptyCell.setAttribute('aria-hidden', 'true');
-        boardEl.appendChild(emptyCell);
-      } else {
-        const tileBtn = document.createElement('button');
-        tileBtn.type = 'button';
-        const isMovable = neighborSet.has(idx);
-        tileBtn.className = `slide-tile${isMovable ? ' is-movable' : ''}`;
-        tileBtn.textContent = String(val);
-        tileBtn.setAttribute('data-tile', String(val));
-        tileBtn.setAttribute('data-index', String(idx));
-        tileBtn.setAttribute('aria-label', `Tile ${val}${isMovable ? ', moveable' : ''}`);
+    const hintedTileVal = (activeHint && !isPaused && !isWon && board[activeHint.tileIndex] === activeHint.tileValue && isMoveLegal(activeHint.tileIndex, blankIndex, currentWidth))
+      ? activeHint.tileValue
+      : null;
 
-        if (isMovable) {
-          tileBtn.addEventListener('click', () => {
-            handleTileClick(idx);
-          });
+    board.forEach((val, idx) => {
+      const row = Math.floor(idx / currentWidth);
+      const col = idx % currentWidth;
+      const transform = `translate3d(${col * 100}%, ${row * 100}%, 0)`;
+
+      if (val === 0) {
+        if (emptyWrapEl) {
+          emptyWrapEl.style.transform = transform;
         }
-        boardEl.appendChild(tileBtn);
+      } else {
+        const entry = tileElements.get(val);
+        if (!entry) return;
+        entry.wrap.style.transform = transform;
+        const isMovable = !isPaused && !isWon && neighborSet.has(idx);
+        const isHinted = hintedTileVal === val;
+        entry.wrap.classList.toggle('has-hint', isHinted);
+        entry.btn.classList.toggle('is-movable', isMovable);
+        entry.btn.classList.toggle('is-hinted', isHinted);
+        if (isHinted && activeHint) {
+          entry.btn.setAttribute('data-hint-dir', activeHint.direction);
+          entry.btn.setAttribute('data-hint-arrow', HINT_ARROWS[activeHint.direction] || '');
+        } else {
+          entry.btn.removeAttribute('data-hint-dir');
+          entry.btn.removeAttribute('data-hint-arrow');
+        }
+        entry.btn.setAttribute('data-index', String(idx));
+        entry.btn.setAttribute('aria-label', `Tile ${val}${isMovable ? ', movable' : ''}${isHinted && activeHint ? `, hint: move ${activeHint.direction}` : ''}`);
+        entry.btn.tabIndex = isMovable ? 0 : -1;
       }
     });
 
-    // Update stats
+    // Update live stats
     if (movesEl) movesEl.textContent = String(moves);
     if (timerEl) timerEl.textContent = formatTime(elapsedSeconds);
 
-    const best = bests[currentDiff];
-    if (bestMovesEl) bestMovesEl.textContent = best.moves !== null ? String(best.moves) : '—';
-    if (bestTimeEl) bestTimeEl.textContent = best.time !== null ? formatTime(best.time) : '—';
-
-    // Update undo/redo buttons
+    // Update undo/redo/pause/hint buttons
     if (undoBtn) (undoBtn as HTMLButtonElement).disabled = undoStack.length === 0 || isPaused || isWon;
     if (redoBtn) (redoBtn as HTMLButtonElement).disabled = redoStack.length === 0 || isPaused || isWon;
+    if (pauseBtn) (pauseBtn as HTMLButtonElement).disabled = isWon;
+    if (hintBtn) (hintBtn as HTMLButtonElement).disabled = isPaused;
 
-    // Update difficulty selection pills
+    // Update difficulty selector pills
     diffButtons.forEach(btn => {
       const match = btn.dataset.difficulty === currentDiff;
       btn.classList.toggle('is-active', match);
@@ -1071,6 +1805,8 @@ const faqSchema = {
       startTimer();
     }
 
+    clearHint();
+
     const tileVal = board[tileIndex];
     undoStack.push({ from: tileIndex, to: blankIndex, tile: tileVal });
     redoStack = []; // clear redo after new move
@@ -1085,7 +1821,7 @@ const faqSchema = {
     if (isGoal(board)) {
       handleVictory();
     } else {
-      renderBoard();
+      renderBoard(false);
       saveState();
       announceLive(`Moved tile ${tileVal}. Total moves: ${moves}`);
     }
@@ -1093,33 +1829,20 @@ const faqSchema = {
 
   function handleVictory() {
     isWon = true;
+    clearHint();
     stopTimer();
     playVictorySound();
 
-    const diff = currentDiff;
-    let isPb = false;
-    const currentBest = bests[diff];
-
-    if (currentBest.time === null || elapsedSeconds < currentBest.time) {
-      currentBest.time = elapsedSeconds;
-      isPb = true;
-    }
-    if (currentBest.moves === null || moves < currentBest.moves) {
-      currentBest.moves = moves;
-      isPb = true;
-    }
-
     saveState();
-    renderBoard();
+    renderBoard(false);
 
     // Show Victory Screen
     if (victoryDiffLabel) {
       const labels = { easy: 'Easy (3×3)', medium: 'Medium (4×4)', hard: 'Hard (5×5)' };
-      victoryDiffLabel.textContent = labels[diff] || diff;
+      victoryDiffLabel.textContent = labels[currentDiff] || currentDiff;
     }
     if (victoryTime) victoryTime.textContent = formatTime(elapsedSeconds);
     if (victoryMoves) victoryMoves.textContent = String(moves);
-    if (victoryPbBadge) victoryPbBadge.hidden = !isPb;
     if (shareStatus) shareStatus.textContent = '';
     if (victoryOverlay) victoryOverlay.hidden = false;
 
@@ -1128,6 +1851,7 @@ const faqSchema = {
 
   function initNewGame(difficulty = currentDiff) {
     stopTimer();
+    clearHint();
     isWon = false;
     isPaused = false;
     currentDiff = difficulty;
@@ -1144,7 +1868,7 @@ const faqSchema = {
     if (victoryOverlay) victoryOverlay.hidden = true;
     if (pausedOverlay) pausedOverlay.hidden = true;
 
-    renderBoard();
+    renderBoard(true);
     saveState();
     announceLive(`New ${difficulty} game ready. Make your first move to start.`);
   }
@@ -1155,6 +1879,7 @@ const faqSchema = {
       return;
     }
     stopTimer();
+    clearHint();
     isWon = false;
     isPaused = false;
     board = [...initialBoard];
@@ -1166,7 +1891,7 @@ const faqSchema = {
     if (victoryOverlay) victoryOverlay.hidden = true;
     if (pausedOverlay) pausedOverlay.hidden = true;
 
-    renderBoard();
+    renderBoard(true);
     saveState();
     announceLive('Puzzle restarted to initial layout.');
   }
@@ -1176,13 +1901,14 @@ const faqSchema = {
     const last = undoStack.pop();
     if (!last) return;
 
+    clearHint();
     redoStack.push(last);
     board[last.from] = last.tile;
     board[last.to] = 0;
     moves = Math.max(0, moves - 1);
 
     playMoveSound();
-    renderBoard();
+    renderBoard(false);
     saveState();
     announceLive(`Undid move. Moves: ${moves}`);
   }
@@ -1192,6 +1918,7 @@ const faqSchema = {
     const next = redoStack.pop();
     if (!next) return;
 
+    clearHint();
     undoStack.push(next);
     board[next.to] = next.tile;
     board[next.from] = 0;
@@ -1202,7 +1929,7 @@ const faqSchema = {
     if (isGoal(board)) {
       handleVictory();
     } else {
-      renderBoard();
+      renderBoard(false);
       saveState();
       announceLive(`Redid move. Moves: ${moves}`);
     }
@@ -1212,6 +1939,7 @@ const faqSchema = {
     if (isWon) return;
     isPaused = paused;
     if (paused) {
+      clearHint();
       stopTimer();
       if (pausedOverlay) pausedOverlay.hidden = false;
       announceLive('Game paused.');
@@ -1220,15 +1948,12 @@ const faqSchema = {
       if (moves > 0) startTimer();
       announceLive('Game resumed.');
     }
-    renderBoard();
+    renderBoard(false);
   }
 
   function toggleSound() {
     soundEnabled = !soundEnabled;
-    if (soundLabel) soundLabel.textContent = soundEnabled ? 'Sound: On' : 'Sound: Off';
-    if (soundToggleBtn) soundToggleBtn.setAttribute('aria-pressed', String(soundEnabled));
-    if (soundOnIcon) soundOnIcon.toggleAttribute('hidden', !soundEnabled);
-    if (soundOffIcon) soundOffIcon.toggleAttribute('hidden', soundEnabled);
+    updateSoundUI();
     saveState();
   }
 
@@ -1292,6 +2017,7 @@ const faqSchema = {
   redoBtn?.addEventListener('click', redoMove);
   pauseBtn?.addEventListener('click', () => setPaused(true));
   resumeBtn?.addEventListener('click', () => setPaused(false));
+  hintBtn?.addEventListener('click', toggleHint);
   soundToggleBtn?.addEventListener('click', toggleSound);
 
   diffButtons.forEach(btn => {
@@ -1334,12 +2060,10 @@ const faqSchema = {
   // Initialization
   const restored = loadState();
   if (restored) {
-    if (soundLabel) soundLabel.textContent = soundEnabled ? 'Sound: On' : 'Sound: Off';
-    if (soundToggleBtn) soundToggleBtn.setAttribute('aria-pressed', String(soundEnabled));
-    if (soundOnIcon) soundOnIcon.toggleAttribute('hidden', !soundEnabled);
-    if (soundOffIcon) soundOffIcon.toggleAttribute('hidden', soundEnabled);
-    renderBoard();
+    updateSoundUI();
+    renderBoard(true);
   } else {
+    updateSoundUI();
     initNewGame('easy');
   }
 </script>

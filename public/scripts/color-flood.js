@@ -8,12 +8,12 @@ export const FLOOD_LEVELS = Object.freeze({
 });
 
 export const FLOOD_COLORS = Object.freeze([
-  Object.freeze({ name: 'Coral', value: '#ef6b67' }),
-  Object.freeze({ name: 'Tangerine', value: '#efa347' }),
-  Object.freeze({ name: 'Sunflower', value: '#e8ce4f' }),
-  Object.freeze({ name: 'Jade', value: '#48ad83' }),
-  Object.freeze({ name: 'Blue', value: '#5187dc' }),
-  Object.freeze({ name: 'Violet', value: '#916bd0' }),
+  Object.freeze({ name: 'Coral', value: '#f05a65', lip: '#bd3340' }),
+  Object.freeze({ name: 'Amber', value: '#f59e2d', lip: '#c26f10' }),
+  Object.freeze({ name: 'Gold', value: '#edd03a', lip: '#b69811' }),
+  Object.freeze({ name: 'Emerald', value: '#18b384', lip: '#0c7c5b' }),
+  Object.freeze({ name: 'Sapphire', value: '#3d7eff', lip: '#2051b8' }),
+  Object.freeze({ name: 'Iris', value: '#9661f2', lip: '#6635b8' }),
 ]);
 
 function hashSeed(seed) {
@@ -185,100 +185,169 @@ function bootGame() {
   if (!root) return;
 
   const byId = (id) => root.querySelector('#' + id);
-  const screens = ['flood-ready', 'flood-play', 'flood-pause', 'flood-result'];
+  const screens = ['flood-play', 'flood-result'];
   const colors = FLOOD_COLORS;
   let selectedDifficulty = 'easy';
   let session = null;
   let lastResult = null;
+  let undoStack = [];
+  let redoStack = [];
+  let prevRegionSet = new Set();
 
-  const ready = byId('flood-ready');
-  const play = byId('flood-play');
   const boardElement = byId('flood-board');
+  const bezelElement = byId('flood-bezel');
   const palette = byId('flood-palette');
   const status = byId('flood-feedback');
-  const continueButton = byId('flood-continue');
-  const startButton = byId('flood-start');
-  const dailyButton = byId('flood-daily-start');
+  const undoButton = byId('flood-undo-button');
+  const redoButton = byId('flood-redo-button');
+  const restartButton = byId('flood-restart-button');
+  const newGameButton = byId('flood-new-game');
   const resultTitle = byId('flood-result-title');
   const shareStatus = byId('flood-share-status');
+  const movesDot = byId('flood-moves-dot');
+  const movesText = byId('flood-moves-text');
+  const progressFill = byId('flood-progress-fill');
+  const progressBar = byId('flood-progress');
+  const levelLabel = byId('flood-level-label');
 
   function switchScreen(name) {
-    for (const id of screens) byId(id).hidden = id !== name;
-  }
-
-  function updateContinueButton() {
-    const saved = safeRead();
-    const candidate = isValidFloodSession(saved.active) ? saved.active : null;
-    if (continueButton) {
-      continueButton.hidden = !candidate;
-      if (candidate) {
-        const level = FLOOD_LEVELS[candidate.difficulty];
-        continueButton.textContent = 'Continue ' + level.label + ' game · ' + candidate.movesUsed + ' of ' + level.moveLimit + ' moves used';
-      }
+    for (const id of screens) {
+      const el = byId(id);
+      if (el) el.hidden = id !== name;
     }
   }
 
   function updateDiffButtons(difficulty) {
     selectedDifficulty = difficulty;
-    root.querySelectorAll('.flood-diff-btn, [data-difficulty]').forEach((btn) => {
+    root.querySelectorAll('.flood-diff-btn').forEach((btn) => {
       const isMatch = btn.dataset.difficulty === difficulty;
       btn.classList.toggle('is-active', isMatch);
-      btn.classList.toggle('is-selected', isMatch);
       btn.setAttribute('aria-pressed', String(isMatch));
     });
-    const level = FLOOD_LEVELS[difficulty];
-    const settings = byId('flood-selected-settings');
-    if (settings && level) {
-      settings.textContent = level.size + ' × ' + level.size + ' grid · ' + level.colorCount + ' colors · ' + level.moveLimit + ' moves';
-    }
   }
 
-  function updateDailyStatus() {
-    const today = utcDateKey();
-    const saved = safeRead();
-    const done = saved.dailyCompleted && saved.dailyCompleted[today];
-    byId('flood-daily-status').textContent = done ? 'TODAY’S UTC CHALLENGE · COMPLETED' : 'TODAY’S UTC CHALLENGE · READY TO PLAY';
+  function updateActionButtons() {
+    const canInteract = session && session.status === 'playing';
+    if (undoButton) undoButton.disabled = !canInteract || undoStack.length === 0;
+    if (redoButton) redoButton.disabled = !canInteract || redoStack.length === 0;
+    if (restartButton) restartButton.disabled = !session || (session.movesUsed === 0 && session.status === 'playing');
+  }
+
+  function snapshotState() {
+    return {
+      board: [...session.board],
+      region: [...session.region],
+      currentColor: session.currentColor,
+      movesUsed: session.movesUsed,
+    };
+  }
+
+  function applySnapshot(snap) {
+    session.board = [...snap.board];
+    session.region = [...snap.region];
+    session.currentColor = snap.currentColor;
+    session.movesUsed = snap.movesUsed;
+    session.status = 'playing';
   }
 
   function storeSession() {
     const saved = safeRead();
-    saved.active = session && ['playing', 'paused'].includes(session.status) ? session : null;
+    saved.active = session && session.status === 'playing' ? session : null;
+    saved.undoStack = saved.active ? undoStack.slice(-60) : [];
+    saved.redoStack = saved.active ? redoStack.slice(-60) : [];
     if (!saved.best || typeof saved.best !== 'object' || Array.isArray(saved.best)) saved.best = {};
     if (!saved.dailyCompleted || typeof saved.dailyCompleted !== 'object' || Array.isArray(saved.dailyCompleted)) saved.dailyCompleted = {};
     safeWrite(saved);
   }
 
-  function drawBoard() {
+  function drawBoard(animateNew = false) {
     if (!session) return;
     const level = FLOOD_LEVELS[session.difficulty];
+    const currentRegionSet = new Set(session.region);
+
+    if (bezelElement) {
+      bezelElement.dataset.size = session.difficulty;
+    }
+    boardElement.dataset.size = String(level.size);
     boardElement.style.setProperty('--board-size', String(level.size));
-    boardElement.setAttribute('aria-label', 'Game grid: ' + session.region.length + ' of ' + session.board.length + ' cells flooded; current color ' + colors[session.currentColor].name + '.');
-    const fragment = document.createDocumentFragment();
-    session.board.forEach((colorIndex, index) => {
-      const cell = document.createElement('span');
-      cell.className = 'flood-cell' + (session.region.includes(index) ? ' is-flooded' : '');
-      cell.style.setProperty('--cell-color', colors[colorIndex].value);
-      cell.setAttribute('aria-hidden', 'true');
-      fragment.append(cell);
-    });
-    boardElement.replaceChildren(fragment);
+    boardElement.setAttribute(
+      'aria-label',
+      'Color Flood grid (' + level.size + '×' + level.size + '): ' +
+      session.region.length + ' of ' + session.board.length + ' cells flooded; current color ' + colors[session.currentColor].name + '.'
+    );
+
+    const existingCells = boardElement.children;
+    const canReuse = existingCells.length === session.board.length;
+
+    if (canReuse) {
+      for (let i = 0; i < session.board.length; i += 1) {
+        const colorIndex = session.board[i];
+        const color = colors[colorIndex];
+        const cell = existingCells[i];
+        const isFlooded = currentRegionSet.has(i);
+        const justAbsorbed = animateNew && isFlooded && !prevRegionSet.has(i);
+
+        cell.style.setProperty('--cell-color', color.value);
+        cell.style.setProperty('--cell-lip', color.lip);
+        cell.dataset.color = String(colorIndex);
+        cell.classList.toggle('is-flooded', isFlooded);
+        cell.classList.toggle('is-clickable', !isFlooded && colorIndex !== session.currentColor && session.status === 'playing');
+        if (justAbsorbed) {
+          cell.classList.remove('is-pop');
+          // Trigger micro pop on newly absorbed territory tiles
+          void cell.offsetWidth;
+          cell.classList.add('is-pop');
+        }
+      }
+    } else {
+      const fragment = document.createDocumentFragment();
+      session.board.forEach((colorIndex, index) => {
+        const color = colors[colorIndex];
+        const isFlooded = currentRegionSet.has(index);
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.tabIndex = -1;
+        cell.className = 'flood-cell' + (isFlooded ? ' is-flooded' : '') + ((!isFlooded && colorIndex !== session.currentColor) ? ' is-clickable' : '');
+        cell.style.setProperty('--cell-color', color.value);
+        cell.style.setProperty('--cell-lip', color.lip);
+        cell.dataset.color = String(colorIndex);
+        cell.setAttribute('aria-hidden', 'true');
+        cell.addEventListener('click', () => {
+          const idx = Number(cell.dataset.color);
+          if (Number.isInteger(idx)) chooseColor(idx);
+        });
+        fragment.append(cell);
+      });
+      boardElement.replaceChildren(fragment);
+    }
+
+    prevRegionSet = currentRegionSet;
 
     const percent = getFloodPercent(session.region, level.size);
-    byId('flood-level-label').textContent = FLOOD_LEVELS[session.difficulty].label + (session.mode === 'daily' ? ' · Daily Challenge' : '');
-    byId('flood-moves-used').textContent = String(session.movesUsed);
-    byId('flood-moves-limit').textContent = String(level.moveLimit);
-    byId('flood-moves-remaining').textContent = String(level.moveLimit - session.movesUsed);
-    byId('flood-progress-value').textContent = percent + '% flooded';
-    byId('flood-progress').setAttribute('aria-valuenow', String(percent));
-    byId('flood-progress-fill').style.width = percent + '%';
-    byId('flood-current-color').textContent = colors[session.currentColor].name;
-    byId('flood-current-swatch').style.backgroundColor = colors[session.currentColor].value;
+    if (levelLabel) {
+      levelLabel.textContent = level.label + (session.mode === 'daily' ? ' · Daily' : '');
+    }
+    if (movesText) {
+      movesText.textContent = session.movesUsed + ' / ' + level.moveLimit + ' moves';
+    }
+    if (movesDot) {
+      movesDot.style.backgroundColor = colors[session.currentColor].value;
+    }
+    if (progressBar) {
+      progressBar.setAttribute('aria-valuenow', String(percent));
+    }
+    if (progressFill) {
+      progressFill.style.width = percent + '%';
+    }
+
     drawPalette();
+    updateActionButtons();
   }
 
   function drawPalette() {
+    const level = FLOOD_LEVELS[session.difficulty];
     const fragment = document.createDocumentFragment();
-    colors.slice(0, FLOOD_LEVELS[session.difficulty].colorCount).forEach((color, index) => {
+    colors.slice(0, level.colorCount).forEach((color, index) => {
       const button = document.createElement('button');
       const active = index === session.currentColor;
       button.type = 'button';
@@ -286,14 +355,18 @@ function bootGame() {
       button.disabled = active || session.status !== 'playing';
       button.setAttribute('aria-label', active ? color.name + ', current flood color' : 'Flood with ' + color.name);
       button.setAttribute('aria-pressed', String(active));
-      button.title = active ? color.name + ' (current color)' : 'Flood with ' + color.name;
+      button.title = active ? color.name + ' (current)' : 'Flood with ' + color.name;
+      button.style.setProperty('--swatch-color', color.value);
+      button.style.setProperty('--swatch-lip', color.lip);
+
       const swatch = document.createElement('span');
       swatch.className = 'flood-swatch';
-      swatch.style.backgroundColor = color.value;
       swatch.setAttribute('aria-hidden', 'true');
+
       const label = document.createElement('span');
       label.className = 'flood-color-name';
       label.textContent = color.name;
+
       button.append(swatch, label);
       button.addEventListener('click', () => chooseColor(index));
       fragment.append(button);
@@ -305,16 +378,19 @@ function bootGame() {
     if (!session || session.mode !== 'daily' || session.dailyDate === utcDateKey()) return false;
     const daily = dailyBoard();
     session = createFloodSession('medium', 'daily', GAME_VERSION + ':' + daily.dateKey, daily.board, daily.dateKey);
+    undoStack = [];
+    redoStack = [];
+    prevRegionSet = new Set(session.region);
     lastResult = null;
-    status.textContent = 'A new Daily Challenge is ready for today (UTC).';
+    if (status) status.textContent = 'A new Daily Challenge is ready for today (UTC).';
     storeSession();
     switchScreen('flood-play');
-    drawBoard();
+    drawBoard(false);
     return true;
   }
 
   function showFinish(won) {
-    if (!session || !['playing', 'paused'].includes(session.status)) return;
+    if (!session || session.status !== 'playing') return;
     const level = FLOOD_LEVELS[session.difficulty];
     const remaining = level.moveLimit - session.movesUsed;
     const score = won ? calculateFloodScore(session.difficulty, session.movesUsed) : 0;
@@ -344,25 +420,30 @@ function bootGame() {
     }
     saved.best = best;
     saved.active = null;
+    saved.undoStack = [];
+    saved.redoStack = [];
     safeWrite(saved);
-    resultTitle.textContent = won ? 'Board flooded. Nicely done!' : 'That was a close one.';
-    byId('flood-result-message').textContent = won
-      ? 'You connected every cell in ' + session.movesUsed + ' moves.'
-      : 'You used all ' + level.moveLimit + ' moves. Try a new route through the colors.';
-    byId('flood-result-difficulty').textContent = level.label + (session.mode === 'daily' ? ' · Daily Challenge' : '');
+
+    if (resultTitle) resultTitle.textContent = won ? 'Board Flooded!' : 'Out of Moves';
+    const msgEl = byId('flood-result-message');
+    if (msgEl) {
+      msgEl.textContent = won
+        ? 'You connected every tile in ' + session.movesUsed + ' of ' + level.moveLimit + ' moves.'
+        : 'You reached the ' + level.moveLimit + '-move limit. Try a fresh route!';
+    }
+    byId('flood-result-difficulty').textContent = level.label + (session.mode === 'daily' ? ' · Daily' : '');
     byId('flood-result-moves').textContent = session.movesUsed + ' / ' + level.moveLimit;
-    byId('flood-result-remaining').textContent = String(remaining);
     byId('flood-result-score').textContent = String(score);
     byId('flood-result-best').textContent = String(best[session.difficulty] || 0);
     byId('flood-result-score-wrap').hidden = !won;
     byId('flood-result-best-wrap').hidden = !won;
-    byId('flood-score-note').hidden = !won;
     byId('flood-result-kicker').textContent = won ? 'BOARD COMPLETE' : 'ROUND COMPLETE';
-    byId('flood-play-again').textContent = won ? 'Play again' : 'Retry this puzzle';
+    byId('flood-play-again').textContent = won ? 'Play Again' : 'Retry Board';
     byId('flood-share').hidden = !won;
-    shareStatus.textContent = '';
+    if (shareStatus) shareStatus.textContent = '';
+
+    drawBoard(false);
     switchScreen('flood-result');
-    updateDailyStatus();
   }
 
   function chooseColor(nextColor) {
@@ -371,13 +452,21 @@ function bootGame() {
     const level = FLOOD_LEVELS[session.difficulty];
     const result = expandFlood(session.board, level.size, session.region, session.currentColor, nextColor);
     if (!result.changed) return;
+
+    undoStack.push(snapshotState());
+    redoStack = [];
+
     session.board = result.board;
     session.region = result.region;
     session.currentColor = nextColor;
     session.movesUsed += 1;
-    drawBoard();
-    status.textContent = colors[nextColor].name + ' selected. ' + session.region.length + ' of ' + session.board.length + ' cells are flooded.';
+
+    drawBoard(true);
+    if (status) {
+      status.textContent = colors[nextColor].name + ' · ' + session.region.length + ' of ' + session.board.length + ' cells flooded.';
+    }
     storeSession();
+
     if (session.region.length === session.board.length) {
       showFinish(true);
     } else if (session.movesUsed >= level.moveLimit) {
@@ -385,18 +474,47 @@ function bootGame() {
     }
   }
 
-  function beginStandard(difficulty = selectedDifficulty, bypassConfirm = false) {
-    const saved = safeRead();
-    if (!bypassConfirm && isValidFloodSession(saved.active) && saved.active.difficulty === difficulty && saved.active.movesUsed > 0 && !window.confirm('Start a new game? Your saved Color Flood progress will be replaced.')) return;
+  function undoMove() {
+    if (!session || session.status !== 'playing' || undoStack.length === 0) return;
+    const prev = undoStack.pop();
+    redoStack.push(snapshotState());
+    applySnapshot(prev);
+    drawBoard(false);
+    if (status) status.textContent = 'Undid last move.';
+    storeSession();
+  }
+
+  function redoMove() {
+    if (!session || session.status !== 'playing' || redoStack.length === 0) return;
+    const next = redoStack.pop();
+    undoStack.push(snapshotState());
+    applySnapshot(next);
+    drawBoard(true);
+    if (status) status.textContent = 'Redid move.';
+    storeSession();
+
+    const level = FLOOD_LEVELS[session.difficulty];
+    if (session.region.length === session.board.length) {
+      showFinish(true);
+    } else if (session.movesUsed >= level.moveLimit) {
+      showFinish(false);
+    }
+  }
+
+  function beginStandard(difficulty = selectedDifficulty) {
     const seed = 'random:' + Date.now().toString(36) + ':' + Math.random().toString(36).slice(2);
-    const level = FLOOD_LEVELS[difficulty];
+    const level = FLOOD_LEVELS[difficulty] || FLOOD_LEVELS.easy;
     selectedDifficulty = difficulty;
     updateDiffButtons(difficulty);
+    undoStack = [];
+    redoStack = [];
     session = createFloodSession(difficulty, 'standard', seed, generateBoard(level.size, level.colorCount, seed));
-    status.textContent = '';
+    prevRegionSet = new Set(session.region);
+    lastResult = null;
+    if (status) status.textContent = '';
     storeSession();
     switchScreen('flood-play');
-    drawBoard();
+    drawBoard(false);
     if (session.region.length === session.board.length) showFinish(true);
   }
 
@@ -404,51 +522,42 @@ function bootGame() {
     const saved = safeRead();
     const daily = dailyBoard();
     if (isValidFloodSession(saved.active) && saved.active.mode === 'daily' && saved.active.dailyDate === daily.dateKey) {
-      resumeSaved();
+      session = saved.active;
+      session.status = 'playing';
+      undoStack = Array.isArray(saved.undoStack) ? saved.undoStack : [];
+      redoStack = Array.isArray(saved.redoStack) ? saved.redoStack : [];
+      prevRegionSet = new Set(session.region);
+      selectedDifficulty = session.difficulty;
+      updateDiffButtons(session.difficulty);
+      switchScreen('flood-play');
+      drawBoard(false);
       return;
     }
-    if (isValidFloodSession(saved.active) && saved.active.movesUsed > 0 && !window.confirm('Start today’s Daily Challenge? Your saved Color Flood progress will be replaced.')) return;
+    undoStack = [];
+    redoStack = [];
     session = createFloodSession('medium', 'daily', GAME_VERSION + ':' + daily.dateKey, daily.board, daily.dateKey);
+    prevRegionSet = new Set(session.region);
     selectedDifficulty = 'medium';
     updateDiffButtons('medium');
-    status.textContent = '';
+    if (status) status.textContent = 'Daily Challenge · ' + daily.dateKey + ' UTC';
     storeSession();
     switchScreen('flood-play');
-    drawBoard();
+    drawBoard(false);
     if (session.region.length === session.board.length) showFinish(true);
   }
 
   function restartCurrent() {
-    if (!session || !window.confirm('Restart this board? Your moves so far will be cleared.')) return;
+    if (!session) return;
     if (rollDailyIfDateChanged()) return;
+    undoStack = [];
+    redoStack = [];
     session = createFloodSession(session.difficulty, session.mode, session.seed, session.initialBoard, session.dailyDate);
+    prevRegionSet = new Set(session.region);
     lastResult = null;
-    status.textContent = 'Board restarted. Take your time and plan a route.';
+    if (status) status.textContent = 'Board restarted.';
     storeSession();
     switchScreen('flood-play');
-    drawBoard();
-  }
-
-  function resumeSaved() {
-    const saved = safeRead();
-    if (!isValidFloodSession(saved.active)) {
-      updateContinueButton();
-      return;
-    }
-    session = saved.active;
-    session.status = 'playing';
-    selectedDifficulty = session.difficulty;
-    updateDiffButtons(session.difficulty);
-    switchScreen('flood-play');
-    status.textContent = 'Your saved game is ready to continue.';
-    drawBoard();
-    storeSession();
-  }
-
-  function newGame() {
-    if (session && ['playing', 'paused'].includes(session.status) && session.movesUsed > 0 &&
-      !window.confirm('Start a new game? Your current Color Flood progress will be lost.')) return;
-    beginStandard(selectedDifficulty || 'easy', true);
+    drawBoard(false);
   }
 
   function shareText() {
@@ -456,7 +565,7 @@ function bootGame() {
     return 'I flooded a board in PuzzleFeels.com Color Flood Game! Difficulty: ' +
       lastResult.difficulty[0].toUpperCase() + lastResult.difficulty.slice(1) +
       ', moves: ' + lastResult.movesUsed + ', score: ' + lastResult.score +
-      '. Can you beat my run? Play free: https://puzzlefeels.com/color-flood-game/';
+      '. Play free: https://puzzlefeels.com/color-flood-game/';
   }
 
   async function copyText(text) {
@@ -464,7 +573,7 @@ function bootGame() {
       try {
         await navigator.clipboard.writeText(text);
         return true;
-      } catch { /* Fall through to the legacy copy path. */ }
+      } catch { /* Fall through to legacy copy path. */ }
     }
     try {
       const field = document.createElement('textarea');
@@ -488,89 +597,87 @@ function bootGame() {
     if (navigator.share) {
       try {
         await navigator.share({ title: 'My Color Flood score · PuzzleFeels', text });
-        shareStatus.textContent = 'Thanks for sharing your score!';
+        if (shareStatus) shareStatus.textContent = 'Thanks for sharing your score!';
         return;
       } catch (error) {
         if (error && error.name === 'AbortError') return;
       }
     }
-    shareStatus.textContent = await copyText(text) ? 'Score copied to your clipboard.' : 'Could not copy the score. Please try again.';
+    if (shareStatus) {
+      shareStatus.textContent = await copyText(text) ? 'Score copied to clipboard.' : 'Could not copy score.';
+    }
   }
 
-  root.querySelectorAll('.flood-diff-btn, [data-difficulty]').forEach((button) => {
+  root.querySelectorAll('.flood-diff-btn').forEach((button) => {
     button.addEventListener('click', () => {
       const diff = button.dataset.difficulty;
-      if (!diff) return;
-      if (!session || session.difficulty !== diff || session.status !== 'playing') {
-        beginStandard(diff, true);
-      } else if (session.movesUsed > 0) {
-        beginStandard(diff, false);
+      if (diff && FLOOD_LEVELS[diff]) {
+        beginStandard(diff);
       }
     });
   });
 
-  startButton?.addEventListener('click', () => beginStandard(selectedDifficulty, true));
-  dailyButton?.addEventListener('click', beginDaily);
-  continueButton?.addEventListener('click', resumeSaved);
-  byId('flood-pause-button')?.addEventListener('click', () => {
-    if (rollDailyIfDateChanged()) return;
-    if (!session || session.status !== 'playing') return;
-    session.status = 'paused';
-    storeSession();
-    switchScreen('flood-pause');
-  });
-  byId('flood-resume-button')?.addEventListener('click', () => {
-    if (!session || session.status !== 'paused') return;
-    session.status = 'playing';
-    storeSession();
-    switchScreen('flood-play');
-    drawBoard();
-  });
-  byId('flood-restart-button')?.addEventListener('click', restartCurrent);
-  byId('flood-new-game')?.addEventListener('click', newGame);
-  byId('flood-pause-new-game')?.addEventListener('click', newGame);
+  undoButton?.addEventListener('click', undoMove);
+  redoButton?.addEventListener('click', redoMove);
+  restartButton?.addEventListener('click', restartCurrent);
+  newGameButton?.addEventListener('click', () => beginStandard(selectedDifficulty || 'easy'));
+
   byId('flood-play-again')?.addEventListener('click', () => {
-    if (!lastResult) return;
+    if (!lastResult) {
+      beginStandard(selectedDifficulty || 'easy');
+      return;
+    }
     if (!lastResult.won) {
       if (lastResult.mode === 'daily' && lastResult.dailyDate !== utcDateKey()) {
         beginDaily();
         return;
       }
+      undoStack = [];
+      redoStack = [];
       session = createFloodSession(lastResult.difficulty, lastResult.mode, lastResult.seed, lastResult.initialBoard, lastResult.dailyDate);
-      status.textContent = 'Same board, fresh start. Try a different route through the colors.';
+      prevRegionSet = new Set(session.region);
+      if (status) status.textContent = 'Same board, fresh start.';
       storeSession();
       switchScreen('flood-play');
-      drawBoard();
+      drawBoard(false);
       return;
     }
     if (lastResult.mode === 'daily') beginDaily();
-    else beginStandard(lastResult.difficulty, true);
+    else beginStandard(lastResult.difficulty);
   });
-  byId('flood-result-new-game')?.addEventListener('click', newGame);
+
+  byId('flood-result-new-game')?.addEventListener('click', () => beginStandard(selectedDifficulty || 'easy'));
   byId('flood-share')?.addEventListener('click', shareResult);
 
+  // Subtle keyboard shortcuts (U = Undo, R = Redo) when not inside input fields
+  window.addEventListener('keydown', (event) => {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!session || session.status !== 'playing') return;
+    if (event.key === 'u' || event.key === 'U') {
+      if (!event.metaKey && !event.ctrlKey && !event.altKey) undoMove();
+    } else if (event.key === 'r' || event.key === 'R') {
+      if (!event.metaKey && !event.ctrlKey && !event.altKey) redoMove();
+    }
+  });
+
   const query = new URLSearchParams(window.location.search);
-  const isDaily = query.has('daily');
-  if (isDaily) {
-    dailyButton?.classList.add('daily-highlight');
-    const label = byId('flood-ready-label');
-    if (label) label.textContent = 'DAILY CHALLENGE · ' + utcDateKey() + ' UTC';
+  if (query.has('daily')) {
     beginDaily();
   } else {
     const stored = safeRead();
     if (isValidFloodSession(stored.active)) {
       session = stored.active;
       session.status = 'playing';
+      undoStack = Array.isArray(stored.undoStack) ? stored.undoStack : [];
+      redoStack = Array.isArray(stored.redoStack) ? stored.redoStack : [];
+      prevRegionSet = new Set(session.region);
       selectedDifficulty = session.difficulty;
       updateDiffButtons(session.difficulty);
       switchScreen('flood-play');
-      drawBoard();
-      status.textContent = 'Your saved game is ready to continue.';
+      drawBoard(false);
     } else {
-      // Automatically start in Easy mode directly on page load
-      beginStandard('easy', true);
+      beginStandard('easy');
     }
   }
-  updateContinueButton();
-  updateDailyStatus();
 }

@@ -585,15 +585,23 @@ test('Sliding Number Puzzle Game mechanics: movement, move counting, timer, undo
   await resumeBtn.click();
   await expect(pausedOverlay).toBeHidden();
 
-  // Sound toggle
+  // Confirm Best Moves and Best Time have been removed
+  await expect(page.locator('#slide-best-moves')).toHaveCount(0);
+  await expect(page.locator('#slide-best-time')).toHaveCount(0);
+  await expect(page.locator('.slide-shell')).not.toContainText(/Best Moves/i);
+  await expect(page.locator('.slide-shell')).not.toContainText(/Best Time/i);
+
+  // Sound toggle (icon-only control)
   const soundBtn = page.locator('#slide-sound-toggle');
   await expect(soundBtn).toHaveAttribute('aria-pressed', 'true');
+  await expect(soundBtn).toHaveAttribute('aria-label', 'Mute sound');
+  await expect(soundBtn).toHaveText('');
   await soundBtn.click();
   await expect(soundBtn).toHaveAttribute('aria-pressed', 'false');
-  await expect(soundBtn).toContainText('Sound: Off');
+  await expect(soundBtn).toHaveAttribute('aria-label', 'Unmute sound');
   await soundBtn.click();
   await expect(soundBtn).toHaveAttribute('aria-pressed', 'true');
-  await expect(soundBtn).toContainText('Sound: On');
+  await expect(soundBtn).toHaveAttribute('aria-label', 'Mute sound');
 
   // Difficulty changes
   // Medium (4x4)
